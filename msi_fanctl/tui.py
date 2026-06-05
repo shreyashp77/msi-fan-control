@@ -80,13 +80,14 @@ class MSIFanTUI(App):
     Screen {
         layout: grid;
         grid-size: 2;
-        grid-rows: auto;
+        grid-rows: 1fr;
     }
 
     #sensor-panel {
         border: solid $primary;
         height: 100%;
         padding: 0 1;
+        overflow-y: auto;
     }
 
     #sensor-panel .gauge-label {
@@ -111,7 +112,7 @@ class MSIFanTUI(App):
         width: 1fr;
     }
 
-    #gpu-grid SensorGauge {
+    SensorGauge {
         height: 4;
     }
 
