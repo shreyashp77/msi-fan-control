@@ -1,0 +1,258 @@
+from __future__ import annotations
+
+from textual.app import App, ComposeResult
+from textual.binding import Binding
+from textual.containers import Horizontal, Vertical
+from textual.widgets import Button, Footer, Header, Label, ProgressBar, Static
+
+from msi_fanctl.backend import MSIBackend, MSIStatus
+
+BACKEND = MSIBackend()
+
+
+class SensorGauge(Vertical):
+    def __init__(self, label: str, max_value: int = 100, id: str | None = None) -> None:
+        super().__init__(id=id)
+        self._label = label
+        self._max = max_value
+
+    def compose(self) -> ComposeResult:
+        yield Label(self._label, classes="gauge-label")
+        yield Label("--", classes="gauge-value")
+        yield ProgressBar(total=self._max, classes="gauge-bar")
+
+    def set_value(self, value: int) -> None:
+        bar = self.query_one(ProgressBar)
+        label = self.query_one(".gauge-value", Label)
+        if value < 0:
+            label.update("N/A")
+            bar.update(progress=0)
+            return
+        suffix = "°C" if self._max == 100 else "%"
+        label.update(f"{value}{suffix}")
+        bar.update(progress=value)
+
+
+class StatusPanel(Static):
+    def show(self, s: MSIStatus) -> None:
+        boost = "ON" if s.cooler_boost else "OFF"
+        self.update(
+            f"Fan Mode:   [bold]$primary{s.fan_mode}[/]\n"
+            f"Shift Mode: [bold]$secondary{s.shift_mode}[/]\n"
+            f"Boost:      [bold]{boost}[/]\n"
+            f"Webcam:     [bold]{'ON' if BACKEND.get_webcam() else 'OFF'}[/]\n"
+            f"FW:         [dim]{s.fw_version}[/]"
+        )
+
+
+class ModeButton(Button):
+    def __init__(self, label: str, mode_value: str) -> None:
+        super().__init__(label, id=f"mode-{mode_value}")
+        self.mode_value = mode_value
+
+
+class ShiftButton(Button):
+    def __init__(self, label: str, mode_value: str) -> None:
+        super().__init__(label, id=f"shift-{mode_value}")
+        self.mode_value = mode_value
+
+
+class ToggleButton(Button):
+    def __init__(self, action_id: str, label: str) -> None:
+        super().__init__(label, id=f"toggle-{action_id}")
+        self.action_id = action_id
+
+
+class MSIFanTUI(App):
+    TITLE = "MSI Fan Control"
+    CSS = """
+    Screen {
+        layout: grid;
+        grid-size: 2;
+        grid-rows: auto;
+    }
+
+    #sensor-panel {
+        border: solid $primary;
+        height: 100%;
+        padding: 0 1;
+    }
+
+    #sensor-panel .gauge-label {
+        text-style: bold;
+        padding-top: 1;
+    }
+
+    #sensor-panel .gauge-value {
+        text-align: right;
+        padding-right: 1;
+    }
+
+    #sensor-panel .gauge-bar {
+        width: 100%;
+    }
+
+    #control-panel {
+        border: solid $secondary;
+        height: 100%;
+        padding: 0 1;
+    }
+
+    #status-box {
+        height: 7;
+        padding: 1;
+        border: solid $surface;
+        margin-bottom: 1;
+    }
+
+    .section-label {
+        text-style: bold;
+        padding-top: 1;
+        padding-bottom: 0;
+    }
+
+    .button-row {
+        height: 3;
+        margin-bottom: 1;
+    }
+
+    .button-row Button {
+        width: 1fr;
+        margin: 0 1;
+    }
+
+    #toggle-row {
+        height: 3;
+        margin-top: 1;
+    }
+
+    #toggle-row Button {
+        width: 1fr;
+        margin: 0 1;
+    }
+    """
+
+    BINDINGS = [
+        Binding("q", "quit", "Quit"),
+        Binding("m", "cycle_mode", "Mode"),
+        Binding("s", "cycle_shift", "Shift"),
+        Binding("b", "toggle_boost", "Boost"),
+        Binding("w", "toggle_webcam", "Webcam"),
+    ]
+
+    def compose(self) -> ComposeResult:
+        yield Header()
+
+        with Vertical(id="sensor-panel"):
+            yield Label("CPU", classes="gauge-label")
+            yield SensorGauge("Temp", max_value=100, id="cpu-temp-gauge")
+            yield SensorGauge("Fan", max_value=100, id="cpu-fan-gauge")
+            yield Label("GPU", classes="gauge-label")
+            yield SensorGauge("Temp", max_value=100, id="gpu-temp-gauge")
+            yield SensorGauge("Fan", max_value=100, id="gpu-fan-gauge")
+
+        with Vertical(id="control-panel"):
+            yield StatusPanel(id="status-box")
+            yield Label("Fan Mode", classes="section-label")
+            with Horizontal(classes="button-row"):
+                yield ModeButton("Auto", "auto")
+                yield ModeButton("Silent", "silent")
+                yield ModeButton("Basic", "basic")
+                yield ModeButton("Adv", "advanced")
+            yield Label("Shift Mode", classes="section-label")
+            with Horizontal(classes="button-row"):
+                yield ShiftButton("Eco", "eco")
+                yield ShiftButton("Comfort", "comfort")
+                yield ShiftButton("Sport", "sport")
+                yield ShiftButton("Turbo", "turbo")
+            yield Label("Toggles", classes="section-label")
+            with Horizontal(id="toggle-row"):
+                yield ToggleButton("boost", "Boost: OFF")
+                yield ToggleButton("webcam", "Webcam: OFF")
+
+        yield Footer()
+
+    def on_mount(self) -> None:
+        self.set_interval(1, self._poll)
+        self._poll()
+
+    def _poll(self) -> None:
+        s = BACKEND.get_status()
+
+        self.query_one("#cpu-temp-gauge", SensorGauge).set_value(s.cpu_temp)
+        self.query_one("#cpu-fan-gauge", SensorGauge).set_value(s.cpu_fan_speed)
+        self.query_one("#gpu-temp-gauge", SensorGauge).set_value(s.gpu_temp)
+        self.query_one("#gpu-fan-gauge", SensorGauge).set_value(s.gpu_fan_speed)
+
+        self.query_one(StatusPanel).show(s)
+
+        current_mode = BACKEND.get_fan_mode()
+        for b in self.query(ModeButton):
+            b.variant = "primary" if b.mode_value == current_mode else "default"
+
+        current_shift = BACKEND.get_shift_mode()
+        for b in self.query(ShiftButton):
+            b.variant = "primary" if b.mode_value == current_shift else "default"
+
+        boost = BACKEND.get_cooler_boost()
+        self.query_one("#toggle-boost", ToggleButton).label = f"Boost: {'ON' if boost else 'OFF'}"
+        webcam = BACKEND.get_webcam()
+        self.query_one("#toggle-webcam", ToggleButton).label = f"Webcam: {'ON' if webcam else 'OFF'}"
+
+    def on_mode_button_pressed(self, event: ModeButton.Pressed) -> None:
+        BACKEND.set_fan_mode(event.mode_value)
+        self._poll()
+
+    def on_shift_button_pressed(self, event: ShiftButton.Pressed) -> None:
+        BACKEND.set_shift_mode(event.mode_value)
+        self._poll()
+
+    def on_toggle_button_pressed(self, event: ToggleButton.Pressed) -> None:
+        if event.action_id == "boost":
+            BACKEND.set_cooler_boost(not BACKEND.get_cooler_boost())
+        elif event.action_id == "webcam":
+            BACKEND.set_webcam(not BACKEND.get_webcam())
+        self._poll()
+
+    def action_cycle_mode(self) -> None:
+        modes = BACKEND.get_available_fan_modes()
+        if not modes:
+            return
+        current = BACKEND.get_fan_mode()
+        try:
+            idx = modes.index(current)
+            next_mode = modes[(idx + 1) % len(modes)]
+        except ValueError:
+            next_mode = modes[0]
+        BACKEND.set_fan_mode(next_mode)
+        self._poll()
+
+    def action_cycle_shift(self) -> None:
+        modes = BACKEND.get_available_shift_modes()
+        if not modes:
+            return
+        current = BACKEND.get_shift_mode()
+        try:
+            idx = modes.index(current)
+            next_mode = modes[(idx + 1) % len(modes)]
+        except ValueError:
+            next_mode = modes[0]
+        BACKEND.set_shift_mode(next_mode)
+        self._poll()
+
+    def action_toggle_boost(self) -> None:
+        BACKEND.set_cooler_boost(not BACKEND.get_cooler_boost())
+        self._poll()
+
+    def action_toggle_webcam(self) -> None:
+        BACKEND.set_webcam(not BACKEND.get_webcam())
+        self._poll()
+
+
+def main() -> None:
+    app = MSIFanTUI()
+    app.run()
+
+
+if __name__ == "__main__":
+    main()

@@ -9,9 +9,16 @@ description = "MSI laptop fan control via the msi-ec kernel driver"
 requires-python = ">=3.10"
 authors = [{ name = "shrey" }]
 license = { text = "MIT" }
+dependencies = [
+    "textual>=8.0.0",
+]
 
 [project.scripts]
 msif = "msi_fanctl.cli:main"
+msif-tui = "msi_fanctl.tui:main"
+
+[project.optional-dependencies]
+cli = []
 
 [tool.setuptools.packages.find]
 include = ["msi_fanctl*"]
