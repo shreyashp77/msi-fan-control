@@ -11,15 +11,16 @@ BACKEND = MSIBackend()
 
 
 class SensorGauge(Vertical):
-    def __init__(self, label: str, max_value: int = 100, id: str | None = None) -> None:
+    def __init__(self, label: str, suffix: str, max_value: int = 100, id: str | None = None) -> None:
         super().__init__(id=id)
         self._label = label
+        self._suffix = suffix
         self._max = max_value
 
     def compose(self) -> ComposeResult:
         yield Label(self._label, classes="gauge-label")
         yield Label("--", classes="gauge-value")
-        yield ProgressBar(total=self._max, classes="gauge-bar")
+        yield ProgressBar(total=self._max, classes="gauge-bar", show_percentage=False, show_eta=False)
 
     def set_value(self, value: int) -> None:
         bar = self.query_one(ProgressBar)
@@ -28,8 +29,7 @@ class SensorGauge(Vertical):
             label.update("N/A")
             bar.update(progress=0)
             return
-        suffix = "°C" if self._max == 100 else "%"
-        label.update(f"{value}{suffix}")
+        label.update(f"{value}{self._suffix}")
         bar.update(progress=value)
 
 
@@ -145,11 +145,11 @@ class MSIFanTUI(App):
 
         with Vertical(id="sensor-panel"):
             yield Label("CPU", classes="gauge-label")
-            yield SensorGauge("Temp", max_value=100, id="cpu-temp-gauge")
-            yield SensorGauge("Fan", max_value=100, id="cpu-fan-gauge")
+            yield SensorGauge("Temp", "°C", max_value=100, id="cpu-temp-gauge")
             yield Label("GPU", classes="gauge-label")
-            yield SensorGauge("Temp", max_value=100, id="gpu-temp-gauge")
-            yield SensorGauge("Fan", max_value=100, id="gpu-fan-gauge")
+            yield SensorGauge("Temp", "°C", max_value=100, id="gpu-temp-gauge")
+            yield Label("FAN", classes="gauge-label")
+            yield SensorGauge("Speed", "%", max_value=100, id="fan-gauge")
 
         with Vertical(id="control-panel"):
             yield StatusPanel(id="status-box")
@@ -180,9 +180,8 @@ class MSIFanTUI(App):
         s = BACKEND.get_status()
 
         self.query_one("#cpu-temp-gauge", SensorGauge).set_value(s.cpu_temp)
-        self.query_one("#cpu-fan-gauge", SensorGauge).set_value(s.cpu_fan_speed)
         self.query_one("#gpu-temp-gauge", SensorGauge).set_value(s.gpu_temp)
-        self.query_one("#gpu-fan-gauge", SensorGauge).set_value(s.gpu_fan_speed)
+        self.query_one("#fan-gauge", SensorGauge).set_value(s.cpu_fan_speed)
 
         self.query_one(StatusPanel).show(s)
 
@@ -199,19 +198,17 @@ class MSIFanTUI(App):
         webcam = BACKEND.get_webcam()
         self.query_one("#toggle-webcam", ToggleButton).label = f"Webcam: {'ON' if webcam else 'OFF'}"
 
-    def on_mode_button_pressed(self, event: ModeButton.Pressed) -> None:
-        BACKEND.set_fan_mode(event.mode_value)
-        self._poll()
-
-    def on_shift_button_pressed(self, event: ShiftButton.Pressed) -> None:
-        BACKEND.set_shift_mode(event.mode_value)
-        self._poll()
-
-    def on_toggle_button_pressed(self, event: ToggleButton.Pressed) -> None:
-        if event.action_id == "boost":
-            BACKEND.set_cooler_boost(not BACKEND.get_cooler_boost())
-        elif event.action_id == "webcam":
-            BACKEND.set_webcam(not BACKEND.get_webcam())
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        button = event.button
+        if isinstance(button, ModeButton):
+            BACKEND.set_fan_mode(button.mode_value)
+        elif isinstance(button, ShiftButton):
+            BACKEND.set_shift_mode(button.mode_value)
+        elif isinstance(button, ToggleButton):
+            if button.action_id == "boost":
+                BACKEND.set_cooler_boost(not BACKEND.get_cooler_boost())
+            elif button.action_id == "webcam":
+                BACKEND.set_webcam(not BACKEND.get_webcam())
         self._poll()
 
     def action_cycle_mode(self) -> None:
