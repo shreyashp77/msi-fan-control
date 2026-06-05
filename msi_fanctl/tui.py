@@ -33,7 +33,8 @@ class SensorGauge(Vertical):
         bar.update(progress=int(value))
 
     def set_max(self, max_value: int | float) -> None:
-        self.query_one(ProgressBar).total = int(max_value)
+        if max_value > 0:
+            self.query_one(ProgressBar).total = int(max_value)
 
 
 class StatusPanel(Static):

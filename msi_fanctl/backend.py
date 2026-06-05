@@ -133,6 +133,10 @@ class MSIBackend:
             pass
         return -1
 
+    @staticmethod
+    def _parse_nvsmi_field(val: str) -> str:
+        return val.strip().removeprefix("[").removesuffix("]").strip()
+
     def get_gpu_stats(self) -> GPUStats:
         try:
             result = subprocess.run(
@@ -145,22 +149,35 @@ class MSIBackend:
             )
             if result.returncode != 0:
                 return GPUStats()
-            parts = [p.strip() for p in result.stdout.strip().split(", ")]
+            parts = [self._parse_nvsmi_field(p) for p in result.stdout.strip().split(",")]
             if len(parts) < 10:
                 return GPUStats()
-            return GPUStats(
-                utilization_gpu=int(parts[0]),
-                utilization_memory=int(parts[1]),
-                power_draw=float(parts[2]),
-                power_limit=float(parts[3]),
-                clock_graphics=int(parts[4]),
-                clock_memory=int(parts[5]),
-                clock_graphics_max=int(parts[6]),
-                clock_memory_max=int(parts[7]),
-                memory_used=int(parts[8]),
-                memory_total=int(parts[9]),
-            )
-        except (FileNotFoundError, ValueError, subprocess.TimeoutExpired, OSError):
+            stats = GPUStats()
+
+            def _int(v: str, default: int = -1) -> int:
+                try:
+                    return int(v)
+                except (ValueError, TypeError):
+                    return default
+
+            def _float(v: str, default: float = -1.0) -> float:
+                try:
+                    return float(v)
+                except (ValueError, TypeError):
+                    return default
+
+            stats.utilization_gpu = _int(parts[0])
+            stats.utilization_memory = _int(parts[1])
+            stats.power_draw = _float(parts[2])
+            stats.power_limit = _float(parts[3])
+            stats.clock_graphics = _int(parts[4])
+            stats.clock_memory = _int(parts[5])
+            stats.clock_graphics_max = _int(parts[6])
+            stats.clock_memory_max = _int(parts[7])
+            stats.memory_used = _int(parts[8])
+            stats.memory_total = _int(parts[9])
+            return stats
+        except (FileNotFoundError, subprocess.TimeoutExpired, OSError):
             return GPUStats()
 
     def get_webcam(self) -> bool:
