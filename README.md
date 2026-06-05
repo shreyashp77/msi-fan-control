@@ -1,6 +1,6 @@
 # msif — MSI Laptop Fan Control
 
-A CLI tool to control fans and system settings on MSI laptops running Linux. Uses the [msi-ec](https://github.com/BeardOverflow/msi-ec) kernel driver to talk to the laptop's embedded controller.
+A CLI and TUI tool to control fans and system settings on MSI laptops running Linux. Uses the [msi-ec](https://github.com/BeardOverflow/msi-ec) kernel driver to talk to the laptop's embedded controller.
 
 ## Requirements
 
@@ -8,6 +8,7 @@ A CLI tool to control fans and system settings on MSI laptops running Linux. Use
 - Linux kernel 6.5+ with the `msi-ec` module
 - Python 3.10+
 - `pipx` (for installation)
+- `textual` (installed automatically with the package)
 
 ## Install
 
@@ -43,6 +44,8 @@ cd msi-fanctl
 
 ## Usage
 
+### CLI
+
 ```
 msif status           Show full system status
 msif mode [mode]      Get or set fan mode (auto, silent, basic, advanced)
@@ -54,17 +57,12 @@ msif speed            Show CPU and GPU fan speeds
 msif monitor          Live updating display (Ctrl+C to quit)
 ```
 
-### Examples
-
 ```bash
 # Check current state
 msif status
 
 # Switch to silent mode
 msif mode silent
-
-# Switch back to auto
-msif mode auto
 
 # Enable cooler boost
 msif boost on
@@ -76,13 +74,43 @@ msif monitor
 msif temp
 ```
 
+### TUI
+
+```
+msif-tui              Launch the interactive terminal UI
+```
+
+A two-panel TUI with real-time sensor gauges and clickable controls.
+
+**Left panel** — real-time gauges for CPU temp, GPU temp, and fan speed, updated every second.
+
+**Right panel** — controls and status readouts:
+- Fan mode buttons (Auto / Silent / Basic / Adv)
+- Shift mode buttons (Eco / Comfort / Sport / Turbo)
+- Cooler boost toggle
+- Webcam toggle
+- Status display (current mode, boost, firmware)
+
+**Keyboard shortcuts:**
+
+| Key | Action |
+|-----|--------|
+| `m` | Cycle fan mode |
+| `s` | Cycle shift mode |
+| `b` | Toggle cooler boost |
+| `w` | Toggle webcam |
+| `q` | Quit |
+
+Mouse clicks on any button also work.
+
 ## Project structure
 
 ```
 msi-fanctl/
 ├── msi_fanctl/
 │   ├── backend.py       # Sysfs I/O layer
-│   └── cli.py           # argparse CLI
+│   ├── cli.py           # argparse CLI
+│   └── tui.py           # Textual TUI app
 ├── 99-msi-ec.rules      # udev rule for permissions
 ├── install.sh           # install script
 ├── PKGBUILD             # Arch Linux package
@@ -90,7 +118,7 @@ msi-fanctl/
 └── README.md
 ```
 
-Zero Python dependencies — pure stdlib.
+Dependencies: `textual` (TUI only — the CLI `msif` works without it).
 
 ## License
 
