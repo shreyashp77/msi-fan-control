@@ -47,7 +47,7 @@ class StatusPanel(Static):
             f"Shift Mode:  [bold]$secondary{s.shift_mode}[/]\n"
             f"Boost:       [bold]{boost}[/]\n"
             f"Webcam:      [bold]{'ON' if BACKEND.get_webcam() else 'OFF'}[/]\n"
-            f"Charge Lim:  [bold]{charge}[/]\n"
+            f"Charge Limit: [bold]{charge}[/]\n"
             f"FW:          [dim]{s.fw_version}[/]"
         )
 
