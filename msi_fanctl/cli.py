@@ -32,6 +32,16 @@ def cmd_status(_args) -> None:
     print(f"  GPU Temp:       {_fmt_gpu_temp(s.gpu_temp)}")
     print(f"  GPU Fan Speed:  {_fmt_gpu_speed(s.gpu_fan_speed)}")
     print()
+    if s.charge_limit < 0:
+        charge = "N/A"
+    elif s.charge_limit == 0:
+        charge = "Full"
+    elif s.charge_limit == 100:
+        charge = "Full"
+    else:
+        charge = f"{s.charge_limit}%"
+    print(f"  Charge Limit:   {charge}")
+    print()
     print(f"  Available Fan Modes:   {', '.join(s.available_fan_modes)}")
     print(f"  Available Shift Modes: {', '.join(s.available_shift_modes)}")
 
@@ -107,6 +117,19 @@ def cmd_speed(_args) -> None:
     print(f"CPU: {cpu}%  GPU: {_fmt_gpu_speed(gpu)}")
 
 
+def cmd_charge_limit(args) -> None:
+    backend = MSIBackend()
+    if args.percent is not None:
+        _check_write(backend.set_charge_limit, args.percent)
+    val = backend.get_charge_limit()
+    if val < 0:
+        print("N/A")
+    elif val == 0:
+        print("None (full)")
+    else:
+        print(f"{val}%")
+
+
 def cmd_monitor(args) -> None:
     backend = MSIBackend()
     cols = shutil.get_terminal_size().columns
@@ -164,6 +187,10 @@ def main() -> None:
 
     sub.add_parser("speed", help="Show CPU and GPU fan speeds")
 
+    p_charge = sub.add_parser("charge-limit", help="Get or set battery charge limit", aliases=["charge_limit"])
+    p_charge.add_argument("percent", nargs="?", type=int, choices=(50, 60, 80, 100),
+                          help="Charge limit percent (50, 60, 80, 100)")
+
     p_mon = sub.add_parser("monitor", help="Live monitoring (repeatedly show temps and fan speeds)")
     p_mon.add_argument("-i", "--interval", type=float, default=1.0, help="Update interval in seconds")
 
@@ -183,6 +210,8 @@ def main() -> None:
         "shift_mode": cmd_shift,
         "boost": cmd_boost,
         "webcam": cmd_webcam,
+        "charge-limit": cmd_charge_limit,
+        "charge_limit": cmd_charge_limit,
         "temp": cmd_temp,
         "speed": cmd_speed,
         "monitor": cmd_monitor,

@@ -1,2 +1,4 @@
 SUBSYSTEM=="platform", DRIVER=="msi-ec", ACTION=="add", RUN+="/bin/chown -R :wheel /sys/devices/platform/msi-ec/", RUN+="/bin/chmod -R g+w /sys/devices/platform/msi-ec/"
 
+SUBSYSTEM=="power_supply", KERNEL=="BAT1", ACTION=="add", RUN+="/bin/chmod g+w /sys/class/power_supply/BAT1/charge_control_end_threshold"
+

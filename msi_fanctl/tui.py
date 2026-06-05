@@ -36,12 +36,19 @@ class SensorGauge(Vertical):
 class StatusPanel(Static):
     def show(self, s: MSIStatus) -> None:
         boost = "ON" if s.cooler_boost else "OFF"
+        if s.charge_limit < 0:
+            charge = "N/A"
+        elif s.charge_limit in (0, 100):
+            charge = "Full"
+        else:
+            charge = f"{s.charge_limit}%"
         self.update(
-            f"Fan Mode:   [bold]$primary{s.fan_mode}[/]\n"
-            f"Shift Mode: [bold]$secondary{s.shift_mode}[/]\n"
-            f"Boost:      [bold]{boost}[/]\n"
-            f"Webcam:     [bold]{'ON' if BACKEND.get_webcam() else 'OFF'}[/]\n"
-            f"FW:         [dim]{s.fw_version}[/]"
+            f"Fan Mode:    [bold]$primary{s.fan_mode}[/]\n"
+            f"Shift Mode:  [bold]$secondary{s.shift_mode}[/]\n"
+            f"Boost:       [bold]{boost}[/]\n"
+            f"Webcam:      [bold]{'ON' if BACKEND.get_webcam() else 'OFF'}[/]\n"
+            f"Charge Lim:  [bold]{charge}[/]\n"
+            f"FW:          [dim]{s.fw_version}[/]"
         )
 
 
@@ -99,7 +106,7 @@ class MSIFanTUI(App):
     }
 
     #status-box {
-        height: 7;
+        height: 8;
         padding: 1;
         border: solid $surface;
         margin-bottom: 1;

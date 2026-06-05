@@ -22,6 +22,7 @@ class MSIStatus:
     gpu_temp: int
     gpu_fan_speed: int
     fw_version: str
+    charge_limit: int
 
 
 class MSIBackend:
@@ -138,6 +139,20 @@ class MSIBackend:
     def get_fw_version(self) -> str:
         return self._read("fw_version")
 
+    CHARGE_LIMIT_PATH = Path("/sys/class/power_supply/BAT1/charge_control_end_threshold")
+
+    def get_charge_limit(self) -> int:
+        try:
+            val = int(self.CHARGE_LIMIT_PATH.read_text().strip())
+            return val
+        except (FileNotFoundError, ValueError, OSError):
+            return -1
+
+    def set_charge_limit(self, percent: int) -> None:
+        if percent not in (50, 60, 80, 100):
+            raise ValueError(f"Invalid charge limit: {percent}. Use 50, 60, 80, or 100.")
+        self.CHARGE_LIMIT_PATH.write_text(f"{percent}\n")
+
     def get_status(self) -> MSIStatus:
         return MSIStatus(
             fan_mode=self.get_fan_mode(),
@@ -150,4 +165,5 @@ class MSIBackend:
             gpu_temp=self.get_gpu_temp(),
             gpu_fan_speed=self.get_gpu_fan_speed(),
             fw_version=self.get_fw_version(),
+            charge_limit=self.get_charge_limit(),
         )
