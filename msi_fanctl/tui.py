@@ -113,9 +113,10 @@ class MSIFanTUI(App):
     }
 
     #gpu-stats-box {
-        height: 4;
-        padding: 0 1;
-        margin-top: 0;
+        height: 6;
+        padding: 1;
+        margin-top: 1;
+        border: solid $surface;
         color: $text;
     }
 
@@ -218,9 +219,10 @@ class MSIFanTUI(App):
             self.query_one("#gpu-stats-box", Static).update("")
         else:
             self.query_one("#gpu-stats-box", Static).update(
-                f"GPU Util:  [bold]{g.utilization_gpu}%[/]  Mem: [bold]{g.utilization_memory}%[/]\n"
-                f"VRAM:      [bold]{g.memory_used}/{g.memory_total}[/] MiB\n"
-                f"Power:     [bold]{g.power_draw:.0f} W[/]  Core: [bold]{g.clock_graphics}[/] MHz"
+                f"GPU: [bold]{g.utilization_gpu}%[/]    MEM: [bold]{g.utilization_memory}%[/]\n"
+                f"VRAM: [bold]{g.memory_used}[/]/[dim]{g.memory_total}[/] MiB\n"
+                f"PWR: [bold]{g.power_draw:.0f} W[/]    CORE: [bold]{g.clock_graphics} MHz[/]\n"
+                f"MEM: [bold]{g.clock_memory} MHz[/]"
             )
 
     def on_button_pressed(self, event: Button.Pressed) -> None:

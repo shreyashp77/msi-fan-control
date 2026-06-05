@@ -123,12 +123,12 @@ def cmd_gpu(_args) -> None:
     if g.utilization_gpu < 0:
         print("N/A (nvidia-smi not available)")
         return
-    print(f"GPU Utilization:  {g.utilization_gpu}%")
-    print(f"Memory Util:     {g.utilization_memory}%")
-    print(f"Memory:          {g.memory_used}/{g.memory_total} MiB")
-    print(f"Power Draw:      {g.power_draw} W")
-    print(f"Clock Graphics:  {g.clock_graphics} MHz")
-    print(f"Clock Memory:    {g.clock_memory} MHz")
+    print(f"GPU Util:   {g.utilization_gpu}%")
+    print(f"Mem Util:   {g.utilization_memory}%")
+    print(f"VRAM:       {g.memory_used}/{g.memory_total} MiB")
+    print(f"Power:      {g.power_draw} W")
+    print(f"Core Clock: {g.clock_graphics} MHz")
+    print(f"Mem Clock:  {g.clock_memory} MHz")
 
 
 def cmd_charge_limit(args) -> None:
