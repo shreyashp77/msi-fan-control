@@ -1,3 +1,3 @@
-from msi_fanctl.backend import MSIBackend, MSIStatus
+from msi_fanctl.backend import MSIBackend, MSIStatus, GPUStats
 
-__all__ = ["MSIBackend", "MSIStatus"]
+__all__ = ["MSIBackend", "MSIStatus", "GPUStats"]

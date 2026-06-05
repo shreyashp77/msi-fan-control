@@ -23,6 +23,18 @@ class MSIStatus:
     gpu_fan_speed: int
     fw_version: str
     charge_limit: int
+    gpu_stats: GPUStats | None = None
+
+
+@dataclass
+class GPUStats:
+    utilization_gpu: int = -1
+    utilization_memory: int = -1
+    power_draw: float = -1.0
+    clock_graphics: int = -1
+    clock_memory: int = -1
+    memory_used: int = -1
+    memory_total: int = -1
 
 
 class MSIBackend:
@@ -118,6 +130,33 @@ class MSIBackend:
             pass
         return -1
 
+    def get_gpu_stats(self) -> GPUStats:
+        try:
+            result = subprocess.run(
+                [
+                    "nvidia-smi",
+                    "--query-gpu=utilization.gpu,utilization.memory,power.draw,clocks.current.graphics,clocks.current.memory,memory.used,memory.total",
+                    "--format=csv,noheader,nounits",
+                ],
+                capture_output=True, text=True, timeout=2,
+            )
+            if result.returncode != 0:
+                return GPUStats()
+            parts = [p.strip() for p in result.stdout.strip().split(", ")]
+            if len(parts) < 7:
+                return GPUStats()
+            return GPUStats(
+                utilization_gpu=int(parts[0]),
+                utilization_memory=int(parts[1]),
+                power_draw=float(parts[2]),
+                clock_graphics=int(parts[3]),
+                clock_memory=int(parts[4]),
+                memory_used=int(parts[5]),
+                memory_total=int(parts[6]),
+            )
+        except (FileNotFoundError, ValueError, subprocess.TimeoutExpired, OSError):
+            return GPUStats()
+
     def get_webcam(self) -> bool:
         return self._read_bool("webcam")
 
@@ -166,4 +205,5 @@ class MSIBackend:
             gpu_fan_speed=self.get_gpu_fan_speed(),
             fw_version=self.get_fw_version(),
             charge_limit=self.get_charge_limit(),
+            gpu_stats=self.get_gpu_stats(),
         )

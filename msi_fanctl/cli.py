@@ -5,7 +5,7 @@ import shutil
 import sys
 import time
 
-from msi_fanctl.backend import MSIBackend, MSI_EC_PATH
+from msi_fanctl.backend import MSIBackend, MSI_EC_PATH, GPUStats
 
 
 def _fmt_gpu_temp(val: int) -> str:
@@ -117,6 +117,20 @@ def cmd_speed(_args) -> None:
     print(f"CPU: {cpu}%  GPU: {_fmt_gpu_speed(gpu)}")
 
 
+def cmd_gpu(_args) -> None:
+    backend = MSIBackend()
+    g = backend.get_gpu_stats()
+    if g.utilization_gpu < 0:
+        print("N/A (nvidia-smi not available)")
+        return
+    print(f"GPU Utilization:  {g.utilization_gpu}%")
+    print(f"Memory Util:     {g.utilization_memory}%")
+    print(f"Memory:          {g.memory_used}/{g.memory_total} MiB")
+    print(f"Power Draw:      {g.power_draw} W")
+    print(f"Clock Graphics:  {g.clock_graphics} MHz")
+    print(f"Clock Memory:    {g.clock_memory} MHz")
+
+
 def cmd_charge_limit(args) -> None:
     backend = MSIBackend()
     if args.percent is not None:
@@ -187,6 +201,8 @@ def main() -> None:
 
     sub.add_parser("speed", help="Show CPU and GPU fan speeds")
 
+    sub.add_parser("gpu", help="Show detailed GPU stats (nvidia-smi)")
+
     p_charge = sub.add_parser("charge-limit", help="Get or set battery charge limit", aliases=["charge_limit"])
     p_charge.add_argument("percent", nargs="?", type=int, choices=(50, 60, 80, 100),
                           help="Charge limit percent (50, 60, 80, 100)")
@@ -212,6 +228,7 @@ def main() -> None:
         "webcam": cmd_webcam,
         "charge-limit": cmd_charge_limit,
         "charge_limit": cmd_charge_limit,
+        "gpu": cmd_gpu,
         "temp": cmd_temp,
         "speed": cmd_speed,
         "monitor": cmd_monitor,

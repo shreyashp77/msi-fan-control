@@ -112,6 +112,13 @@ class MSIFanTUI(App):
         margin-bottom: 1;
     }
 
+    #gpu-stats-box {
+        height: 4;
+        padding: 0 1;
+        margin-top: 0;
+        color: $text;
+    }
+
     .section-label {
         text-style: bold;
         padding-top: 1;
@@ -176,6 +183,7 @@ class MSIFanTUI(App):
             with Horizontal(id="toggle-row"):
                 yield ToggleButton("boost", "Boost: OFF")
                 yield ToggleButton("webcam", "Webcam: OFF")
+            yield Static(id="gpu-stats-box")
 
         yield Footer()
 
@@ -204,6 +212,16 @@ class MSIFanTUI(App):
         self.query_one("#toggle-boost", ToggleButton).label = f"Boost: {'ON' if boost else 'OFF'}"
         webcam = BACKEND.get_webcam()
         self.query_one("#toggle-webcam", ToggleButton).label = f"Webcam: {'ON' if webcam else 'OFF'}"
+
+        g = s.gpu_stats
+        if g.utilization_gpu < 0:
+            self.query_one("#gpu-stats-box", Static).update("")
+        else:
+            self.query_one("#gpu-stats-box", Static).update(
+                f"GPU Util:  [bold]{g.utilization_gpu}%[/]  Mem: [bold]{g.utilization_memory}%[/]\n"
+                f"VRAM:      [bold]{g.memory_used}/{g.memory_total}[/] MiB\n"
+                f"Power:     [bold]{g.power_draw:.0f} W[/]  Core: [bold]{g.clock_graphics}[/] MHz"
+            )
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         button = event.button
