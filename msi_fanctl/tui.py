@@ -43,12 +43,12 @@ class StatusPanel(Static):
         else:
             charge = f"{s.charge_limit}%"
         self.update(
-            f"Fan Mode:    [bold]$primary{s.fan_mode}[/]\n"
-            f"Shift Mode:  [bold]$secondary{s.shift_mode}[/]\n"
-            f"Boost:       [bold]{boost}[/]\n"
-            f"Webcam:      [bold]{'ON' if BACKEND.get_webcam() else 'OFF'}[/]\n"
-            f"Charge Limit: [bold]{charge}[/]\n"
-            f"FW:          [dim]{s.fw_version}[/]"
+            f"Fan Mode:      [bold green]{s.fan_mode}[/]\n"
+            f"Shift Mode:    [bold yellow]{s.shift_mode}[/]\n"
+            f"Boost:         [bold]{boost}[/]\n"
+            f"Webcam:        [bold]{'ON' if BACKEND.get_webcam() else 'OFF'}[/]\n"
+            f"Charge Limit:  [bold]{charge}[/]\n"
+            f"FW:            [dim]{s.fw_version}[/]"
         )
 
 
