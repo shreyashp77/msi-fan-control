@@ -31,8 +31,11 @@ class GPUStats:
     utilization_gpu: int = -1
     utilization_memory: int = -1
     power_draw: float = -1.0
+    power_limit: float = -1.0
     clock_graphics: int = -1
     clock_memory: int = -1
+    clock_graphics_max: int = -1
+    clock_memory_max: int = -1
     memory_used: int = -1
     memory_total: int = -1
 
@@ -135,7 +138,7 @@ class MSIBackend:
             result = subprocess.run(
                 [
                     "nvidia-smi",
-                    "--query-gpu=utilization.gpu,utilization.memory,power.draw,clocks.current.graphics,clocks.current.memory,memory.used,memory.total",
+                    "--query-gpu=utilization.gpu,utilization.memory,power.draw,power.limit,clocks.current.graphics,clocks.current.memory,clocks.max.graphics,clocks.max.memory,memory.used,memory.total",
                     "--format=csv,noheader,nounits",
                 ],
                 capture_output=True, text=True, timeout=2,
@@ -143,16 +146,19 @@ class MSIBackend:
             if result.returncode != 0:
                 return GPUStats()
             parts = [p.strip() for p in result.stdout.strip().split(", ")]
-            if len(parts) < 7:
+            if len(parts) < 10:
                 return GPUStats()
             return GPUStats(
                 utilization_gpu=int(parts[0]),
                 utilization_memory=int(parts[1]),
                 power_draw=float(parts[2]),
-                clock_graphics=int(parts[3]),
-                clock_memory=int(parts[4]),
-                memory_used=int(parts[5]),
-                memory_total=int(parts[6]),
+                power_limit=float(parts[3]),
+                clock_graphics=int(parts[4]),
+                clock_memory=int(parts[5]),
+                clock_graphics_max=int(parts[6]),
+                clock_memory_max=int(parts[7]),
+                memory_used=int(parts[8]),
+                memory_total=int(parts[9]),
             )
         except (FileNotFoundError, ValueError, subprocess.TimeoutExpired, OSError):
             return GPUStats()

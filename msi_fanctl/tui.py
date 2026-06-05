@@ -11,26 +11,29 @@ BACKEND = MSIBackend()
 
 
 class SensorGauge(Vertical):
-    def __init__(self, label: str, suffix: str, max_value: int = 100, id: str | None = None) -> None:
+    def __init__(self, label: str, suffix: str, max_value: int | float = 100, id: str | None = None) -> None:
         super().__init__(id=id)
         self._label = label
         self._suffix = suffix
-        self._max = max_value
+        self._max = int(max_value)
 
     def compose(self) -> ComposeResult:
         yield Label(self._label, classes="gauge-label")
         yield Label("--", classes="gauge-value")
         yield ProgressBar(total=self._max, classes="gauge-bar", show_percentage=False, show_eta=False)
 
-    def set_value(self, value: int) -> None:
+    def set_value(self, value: int | float) -> None:
         bar = self.query_one(ProgressBar)
         label = self.query_one(".gauge-value", Label)
         if value < 0:
             label.update("N/A")
             bar.update(progress=0)
             return
-        label.update(f"{value}{self._suffix}")
-        bar.update(progress=value)
+        label.update(f"{value:.0f}{self._suffix}" if isinstance(value, float) else f"{value}{self._suffix}")
+        bar.update(progress=int(value))
+
+    def set_max(self, max_value: int | float) -> None:
+        self.query_one(ProgressBar).total = int(max_value)
 
 
 class StatusPanel(Static):
@@ -112,14 +115,6 @@ class MSIFanTUI(App):
         margin-bottom: 1;
     }
 
-    #gpu-stats-box {
-        height: 6;
-        padding: 1;
-        margin-top: 1;
-        border: solid $surface;
-        color: $text;
-    }
-
     .section-label {
         text-style: bold;
         padding-top: 1;
@@ -163,6 +158,10 @@ class MSIFanTUI(App):
             yield SensorGauge("Temp", "°C", max_value=100, id="cpu-temp-gauge")
             yield Label("GPU", classes="gauge-label")
             yield SensorGauge("Temp", "°C", max_value=100, id="gpu-temp-gauge")
+            yield SensorGauge("Util", "%", max_value=100, id="gpu-util-gauge")
+            yield SensorGauge("PWR", "W", max_value=200, id="gpu-power-gauge")
+            yield SensorGauge("Core", "MHz", max_value=3000, id="gpu-core-gauge")
+            yield SensorGauge("Mem", "MHz", max_value=8000, id="gpu-mem-gauge")
             yield Label("FAN", classes="gauge-label")
             yield SensorGauge("Speed", "%", max_value=100, id="fan-gauge")
 
@@ -184,8 +183,6 @@ class MSIFanTUI(App):
             with Horizontal(id="toggle-row"):
                 yield ToggleButton("boost", "Boost: OFF")
                 yield ToggleButton("webcam", "Webcam: OFF")
-            yield Static(id="gpu-stats-box")
-
         yield Footer()
 
     def on_mount(self) -> None:
@@ -216,14 +213,18 @@ class MSIFanTUI(App):
 
         g = s.gpu_stats
         if g.utilization_gpu < 0:
-            self.query_one("#gpu-stats-box", Static).update("")
+            self.query_one("#gpu-util-gauge", SensorGauge).set_value(-1)
+            self.query_one("#gpu-power-gauge", SensorGauge).set_value(-1)
+            self.query_one("#gpu-core-gauge", SensorGauge).set_value(-1)
+            self.query_one("#gpu-mem-gauge", SensorGauge).set_value(-1)
         else:
-            self.query_one("#gpu-stats-box", Static).update(
-                f"GPU: [bold]{g.utilization_gpu}%[/]    MEM: [bold]{g.utilization_memory}%[/]\n"
-                f"VRAM: [bold]{g.memory_used}[/]/[dim]{g.memory_total}[/] MiB\n"
-                f"PWR: [bold]{g.power_draw:.0f} W[/]    CORE: [bold]{g.clock_graphics} MHz[/]\n"
-                f"MEM: [bold]{g.clock_memory} MHz[/]"
-            )
+            self.query_one("#gpu-util-gauge", SensorGauge).set_value(g.utilization_gpu)
+            self.query_one("#gpu-power-gauge", SensorGauge).set_max(g.power_limit)
+            self.query_one("#gpu-power-gauge", SensorGauge).set_value(g.power_draw)
+            self.query_one("#gpu-core-gauge", SensorGauge).set_max(g.clock_graphics_max)
+            self.query_one("#gpu-core-gauge", SensorGauge).set_value(g.clock_graphics)
+            self.query_one("#gpu-mem-gauge", SensorGauge).set_max(g.clock_memory_max)
+            self.query_one("#gpu-mem-gauge", SensorGauge).set_value(g.clock_memory)
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         button = event.button
