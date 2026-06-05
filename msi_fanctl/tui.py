@@ -92,6 +92,10 @@ class MSIFanTUI(App):
 
     #sensor-panel .gauge-label {
         text-style: bold;
+    }
+
+    .sensor-section-label {
+        text-style: bold;
         padding-top: 1;
     }
 
@@ -113,7 +117,7 @@ class MSIFanTUI(App):
     }
 
     SensorGauge {
-        height: 4;
+        height: 3;
     }
 
     #control-panel {
@@ -168,9 +172,9 @@ class MSIFanTUI(App):
         yield Header()
 
         with Vertical(id="sensor-panel"):
-            yield Label("CPU", classes="gauge-label")
+            yield Label("CPU", classes="sensor-section-label")
             yield SensorGauge("Temp", "°C", max_value=100, id="cpu-temp-gauge")
-            yield Label("GPU", classes="gauge-label")
+            yield Label("GPU", classes="sensor-section-label")
             with Horizontal(id="gpu-grid"):
                 with Vertical():
                     yield SensorGauge("Temp", "°C", max_value=100, id="gpu-temp-gauge")
@@ -179,7 +183,7 @@ class MSIFanTUI(App):
                     yield SensorGauge("Util", "%", max_value=100, id="gpu-util-gauge")
                     yield SensorGauge("Core", "MHz", max_value=3000, id="gpu-core-gauge")
                     yield SensorGauge("Mem", "MHz", max_value=8000, id="gpu-mem-gauge")
-            yield Label("FAN", classes="gauge-label")
+            yield Label("FAN", classes="sensor-section-label")
             yield SensorGauge("Speed", "%", max_value=100, id="fan-gauge")
 
         with Vertical(id="control-panel"):
