@@ -1,0 +1,97 @@
+# msif — MSI Laptop Fan Control
+
+A CLI tool to control fans and system settings on MSI laptops running Linux. Uses the [msi-ec](https://github.com/BeardOverflow/msi-ec) kernel driver to talk to the laptop's embedded controller.
+
+## Requirements
+
+- MSI laptop with a supported EC firmware
+- Linux kernel 6.5+ with the `msi-ec` module
+- Python 3.10+
+- `pipx` (for installation)
+
+## Install
+
+### Quick install
+
+```bash
+git clone https://github.com/BeardOverflow/msi-ec.git
+cd msi-ec
+sudo make dkms-install   # installs the kernel module
+sudo reboot
+
+# Then install msif
+git clone <your-repo-url> msi-fanctl
+cd msi-fanctl
+./install.sh
+```
+
+### Manual steps
+
+1. **Install the msi-ec kernel module** via DKMS (see [msi-ec docs](https://github.com/BeardOverflow/msi-ec#installation)).
+2. **Install the CLI tool**:
+   ```bash
+   pipx install .
+   ```
+3. **Install the udev rule** (so writes don't need `sudo`):
+   ```bash
+   sudo install -m 644 99-msi-ec.rules /etc/udev/rules.d/
+   sudo udevadm control --reload-rules
+   sudo chown -R :wheel /sys/devices/platform/msi-ec/
+   sudo chmod -R g+w /sys/devices/platform/msi-ec/
+   ```
+   Your user must be in the `wheel` group.
+
+## Usage
+
+```
+msif status           Show full system status
+msif mode [mode]      Get or set fan mode (auto, silent, basic, advanced)
+msif shift-mode [m]   Get or set shift mode (eco, comfort, sport, turbo)
+msif boost [on|off]   Get or set cooler boost
+msif webcam [on|off]  Get or set webcam state
+msif temp             Show CPU and GPU temperatures
+msif speed            Show CPU and GPU fan speeds
+msif monitor          Live updating display (Ctrl+C to quit)
+```
+
+### Examples
+
+```bash
+# Check current state
+msif status
+
+# Switch to silent mode
+msif mode silent
+
+# Switch back to auto
+msif mode auto
+
+# Enable cooler boost
+msif boost on
+
+# Live monitor temps and fan speeds
+msif monitor
+
+# One-shot temperatures
+msif temp
+```
+
+## Project structure
+
+```
+msi-fanctl/
+├── msi_fanctl/
+│   ├── backend.py       # Sysfs I/O layer
+│   └── cli.py           # argparse CLI
+├── 99-msi-ec.rules      # udev rule for permissions
+├── install.sh           # install script
+├── PKGBUILD             # Arch Linux package
+├── pyproject.toml
+└── README.md
+```
+
+Zero Python dependencies — pure stdlib.
+
+## License
+
+MIT
