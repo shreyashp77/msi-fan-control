@@ -106,7 +106,7 @@ class MSIFanTUI(App):
     }
 
     #status-box {
-        height: 8;
+        height: 9;
         padding: 1;
         border: solid $surface;
         margin-bottom: 1;
