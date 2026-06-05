@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "msi-fanctl"
+version = "0.1.0"
+description = "MSI laptop fan control via the msi-ec kernel driver"
+requires-python = ">=3.10"
+authors = [{ name = "shrey" }]
+license = { text = "MIT" }
+
+[project.scripts]
+msif = "msi_fanctl.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["msi_fanctl*"]

@@ -1,0 +1,2 @@
+SUBSYSTEM=="platform", DRIVER=="msi-ec", ACTION=="add", RUN+="/bin/chown -R :wheel /sys/devices/platform/msi-ec/", RUN+="/bin/chmod -R g+w /sys/devices/platform/msi-ec/"
+
