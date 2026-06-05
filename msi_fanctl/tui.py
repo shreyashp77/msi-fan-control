@@ -96,7 +96,6 @@ class MSIFanTUI(App):
 
     .sensor-section-label {
         text-style: bold;
-        padding-top: 1;
     }
 
     #sensor-panel .gauge-value {
