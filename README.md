@@ -47,14 +47,15 @@ cd msi-fanctl
 ### CLI
 
 ```
-msif status           Show full system status
-msif mode [mode]      Get or set fan mode (auto, silent, basic, advanced)
-msif shift-mode [m]   Get or set shift mode (eco, comfort, sport, turbo)
-msif boost [on|off]   Get or set cooler boost
-msif webcam [on|off]  Get or set webcam state
-msif temp             Show CPU and GPU temperatures
-msif speed            Show CPU and GPU fan speeds
-msif monitor          Live updating display (Ctrl+C to quit)
+msif status                  Show full system status
+msif mode [mode]             Get or set fan mode (auto, silent, basic, advanced)
+msif shift-mode [m]          Get or set shift mode (eco, comfort, sport, turbo)
+msif boost [on|off]          Get or set cooler boost
+msif webcam [on|off]         Get or set webcam state
+msif charge-limit [50|60|80|100]  Get or set battery charge limit
+msif temp                    Show CPU and GPU temperatures
+msif speed                   Show CPU and GPU fan speeds
+msif monitor                 Live updating display (Ctrl+C to quit)
 ```
 
 ```bash
@@ -66,6 +67,9 @@ msif mode silent
 
 # Enable cooler boost
 msif boost on
+
+# Limit battery charge to 80% (prolongs battery life)
+msif charge-limit 80
 
 # Live monitor temps and fan speeds
 msif monitor
@@ -89,7 +93,8 @@ A two-panel TUI with real-time sensor gauges and clickable controls.
 - Shift mode buttons (Eco / Comfort / Sport / Turbo)
 - Cooler boost toggle
 - Webcam toggle
-- Status display (current mode, boost, firmware)
+- Charge limit readout
+- Status display (current mode, boost, charge limit, firmware)
 
 **Keyboard shortcuts:**
 
