@@ -89,16 +89,22 @@ class MSIFanTUI(App):
         padding: 0 1;
     }
 
+    .sensor-card {
+        border: solid $surface;
+        padding: 0 1;
+        margin-bottom: 1;
+        height: auto;
+    }
+
     #sensor-panel .gauge-label {
         text-style: bold;
         width: auto;
     }
 
-    .sensor-section-label {
+    #sensor-panel .section-label {
         text-style: bold;
+        padding: 0;
     }
-
-
 
     #sensor-panel .gauge-bar {
         width: 100%;
@@ -110,12 +116,6 @@ class MSIFanTUI(App):
 
     .gauge-row {
         height: 3;
-    }
-
-    .divider {
-        color: $surface;
-        height: 1;
-        margin: 0;
     }
 
     #control-panel {
@@ -170,20 +170,23 @@ class MSIFanTUI(App):
         yield Header()
 
         with Vertical(id="sensor-panel"):
-            yield Label("CPU", classes="sensor-section-label")
-            yield SensorGauge("Temp", "°C", max_value=100, id="cpu-temp-gauge")
-            yield Static("", classes="divider")
-            yield Label("GPU", classes="sensor-section-label")
-            with Horizontal(classes="gauge-row"):
-                yield SensorGauge("Temp", "°C", max_value=100, id="gpu-temp-gauge")
-                yield SensorGauge("Util", "%", max_value=100, id="gpu-util-gauge")
-            with Horizontal(classes="gauge-row"):
-                yield SensorGauge("PWR", "W", max_value=200, id="gpu-power-gauge")
-                yield SensorGauge("Core", "MHz", max_value=3000, id="gpu-core-gauge")
-            yield SensorGauge("Mem", "MHz", max_value=8000, id="gpu-mem-gauge")
-            yield Static("", classes="divider")
-            yield Label("FAN", classes="sensor-section-label")
-            yield SensorGauge("Speed", "%", max_value=100, id="fan-gauge")
+            with Vertical(classes="sensor-card"):
+                yield Label("CPU", classes="section-label")
+                yield SensorGauge("Temp", "°C", max_value=100, id="cpu-temp-gauge")
+
+            with Vertical(classes="sensor-card"):
+                yield Label("GPU", classes="section-label")
+                with Horizontal(classes="gauge-row"):
+                    yield SensorGauge("Temp", "°C", max_value=100, id="gpu-temp-gauge")
+                    yield SensorGauge("Util", "%", max_value=100, id="gpu-util-gauge")
+                with Horizontal(classes="gauge-row"):
+                    yield SensorGauge("PWR", "W", max_value=200, id="gpu-power-gauge")
+                    yield SensorGauge("Core", "MHz", max_value=3000, id="gpu-core-gauge")
+                yield SensorGauge("Mem", "MHz", max_value=8000, id="gpu-mem-gauge")
+
+            with Vertical(classes="sensor-card"):
+                yield Label("FAN", classes="section-label")
+                yield SensorGauge("Speed", "%", max_value=100, id="fan-gauge")
 
         with Vertical(id="control-panel"):
             yield StatusPanel(id="status-box")
