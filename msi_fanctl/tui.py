@@ -3,7 +3,7 @@ from __future__ import annotations
 from textual.app import App, ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, Vertical
-from textual.widgets import Button, Footer, Header, Label, ProgressBar, Static
+from textual.widgets import Button, Footer, Header, HorizontalRule, Label, ProgressBar, Static
 
 from msi_fanctl.backend import MSIBackend, MSIStatus
 
@@ -87,7 +87,6 @@ class MSIFanTUI(App):
         border: solid $primary;
         height: 100%;
         padding: 0 1;
-        overflow-y: auto;
     }
 
     #sensor-panel .gauge-label {
@@ -96,6 +95,10 @@ class MSIFanTUI(App):
 
     .sensor-section-label {
         text-style: bold;
+    }
+
+    #sensor-panel HorizontalRule {
+        margin: 0;
     }
 
     #sensor-panel .gauge-value {
@@ -165,6 +168,7 @@ class MSIFanTUI(App):
         with Vertical(id="sensor-panel"):
             yield Label("CPU", classes="sensor-section-label")
             yield SensorGauge("Temp", "°C", max_value=100, id="cpu-temp-gauge")
+            yield HorizontalRule()
             yield Label("GPU", classes="sensor-section-label")
             with Horizontal():
                 yield SensorGauge("Temp", "°C", max_value=100, id="gpu-temp-gauge")
@@ -173,6 +177,7 @@ class MSIFanTUI(App):
                 yield SensorGauge("PWR", "W", max_value=200, id="gpu-power-gauge")
                 yield SensorGauge("Core", "MHz", max_value=3000, id="gpu-core-gauge")
             yield SensorGauge("Mem", "MHz", max_value=8000, id="gpu-mem-gauge")
+            yield HorizontalRule()
             yield Label("FAN", classes="sensor-section-label")
             yield SensorGauge("Speed", "%", max_value=100, id="fan-gauge")
 
